@@ -20,7 +20,11 @@ import {
   GraduationCap,
   Calendar,
   PlusCircle,
-  Briefcase
+  Briefcase,
+  Users2,
+  Brain,
+  Clock,
+  Sparkles as SparklesIcon
 } from "lucide-react";
 
 export const MAIN_NAV_ITEMS = [
@@ -35,10 +39,14 @@ export const MAIN_NAV_ITEMS = [
 
 export const SESSIONS_NAV_ITEMS = [
   { label: "Sessions Hub", href: "/sessions", icon: Video, badge: "NEW", highlight: true },
+  { label: "Group Classes", href: "/sessions/classes", icon: Users2 },
   { label: "Discover Teachers", href: "/sessions/teachers", icon: GraduationCap },
   { label: "Create Request", href: "/sessions/request", icon: PlusCircle },
-  { label: "My Sessions", href: "/sessions/my-sessions", icon: Calendar },
-  { label: "Teacher Dashboard", href: "/sessions/teacher-dashboard", icon: Briefcase },
+  { label: "AI Classroom", href: "/sessions/ai", icon: Brain },
+  { label: "Learning Requests", href: "/sessions/requests", icon: SparklesIcon },
+  { label: "Study Plan Gen", href: "/sessions/plan", icon: Calendar },
+  { label: "My Sessions", href: "/sessions/my-sessions", icon: Clock },
+  { label: "Teacher Portal", href: "/sessions/teacher-dashboard", icon: Briefcase },
 ];
 
 export const OTHER_NAV_ITEMS = [

@@ -17,7 +17,8 @@ import {
   ShieldCheck, 
   PlusCircle, 
   Flame,
-  AlertCircle
+  AlertCircle,
+  Bot
 } from "lucide-react";
 
 export default function SessionsHubPage() {
@@ -90,19 +91,27 @@ export default function SessionsHubPage() {
             </Link>
 
             <Link
-              href="/sessions/teachers"
+              href="/sessions/classes"
               className="px-4 py-2.5 rounded-xl bg-surface-200 hover:bg-surface-300 border border-surface-300 text-xs font-semibold text-zinc-200 transition-all flex items-center gap-2"
             >
-              <GraduationCap className="w-4 h-4 text-brand-400" />
-              <span>Discover Faculty Marketplace</span>
+              <Users className="w-4 h-4 text-emerald-400" />
+              <span>Group Classes & Cost Pooling</span>
             </Link>
 
             <Link
-              href="/sessions/my-sessions"
+              href="/sessions/ai"
               className="px-4 py-2.5 rounded-xl bg-surface-200 hover:bg-surface-300 border border-surface-300 text-xs font-semibold text-zinc-200 transition-all flex items-center gap-2"
             >
-              <Calendar className="w-4 h-4 text-accent-cyan" />
-              <span>My Classes</span>
+              <Bot className="w-4 h-4 text-accent-cyan" />
+              <span>AI Classroom</span>
+            </Link>
+
+            <Link
+              href="/sessions/plan"
+              className="px-4 py-2.5 rounded-xl bg-surface-200 hover:bg-surface-300 border border-surface-300 text-xs font-semibold text-zinc-200 transition-all flex items-center gap-2"
+            >
+              <Calendar className="w-4 h-4 text-accent-violet" />
+              <span>AI Study Plan Gen</span>
             </Link>
           </div>
         </div>
