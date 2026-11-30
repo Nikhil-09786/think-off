@@ -14,6 +14,14 @@ import {
   OcrResult
 } from "@/types";
 import { 
+  TeacherProfile, 
+  Session, 
+  LearningRequest, 
+  ClassroomDoubt, 
+  ClassroomMessage, 
+  PostClassSummary 
+} from "@/types/sessions";
+import { 
   SEED_CURRENT_USER, 
   SEED_USERS, 
   SEED_QUESTIONS, 
@@ -23,6 +31,13 @@ import {
   SEED_FRIEND_ACTIVITIES, 
   SEED_NOTIFICATIONS 
 } from "./seed-data";
+import { 
+  SEED_TEACHERS, 
+  SEED_SESSIONS, 
+  SEED_CLASSROOM_DOUBTS, 
+  SEED_CLASSROOM_MESSAGES, 
+  SEED_POST_CLASS_SUMMARY 
+} from "./sessions-data";
 
 // In-memory runtime cache backed by optional persistent JSON
 interface StorageSchema {
@@ -37,6 +52,12 @@ interface StorageSchema {
   discussions: Record<string, DiscussionComment[]>;
   aiTeacherHistory: Record<string, AiTeacherMessage[]>;
   savedQuestionIds: Record<string, string[]>; // userId -> questionIds
+  teachers: TeacherProfile[];
+  sessions: Session[];
+  learningRequests: LearningRequest[];
+  classroomDoubts: Record<string, ClassroomDoubt[]>;
+  classroomMessages: Record<string, ClassroomMessage[]>;
+  postClassSummaries: Record<string, PostClassSummary>;
 }
 
 // Global singleton in Node environment
@@ -119,6 +140,46 @@ How would you like to prepare today? You can ask me to break down any step from 
     },
     savedQuestionIds: {
       usr_rahul: ["q_jee_math_01", "q_phy_rot_02"]
+    },
+    teachers: [...SEED_TEACHERS],
+    sessions: [...SEED_SESSIONS],
+    learningRequests: [
+      {
+        id: "req_dsp_minor",
+        studentId: "usr_rahul",
+        studentName: "Rahul Sharma",
+        studentAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+        institution: "Allen / College Batch",
+        subject: "Computer Science",
+        courseOrExam: "Digital Signal Processing Minor Exam",
+        topics: [
+          { id: "dsp_1", title: "DFT Fundamentals", chapter: "Unit 1", estimatedMinutes: 20, priority: "High", selected: true },
+          { id: "dsp_2", title: "Properties of DFT", chapter: "Unit 1", estimatedMinutes: 20, priority: "High", selected: true },
+          { id: "dsp_3", title: "Circular Convolution", chapter: "Unit 2", estimatedMinutes: 25, priority: "High", selected: true },
+          { id: "dsp_4", title: "Linear Filtering with DFT", chapter: "Unit 2", estimatedMinutes: 20, priority: "Medium", selected: true },
+          { id: "dsp_5", title: "Radix-2 FFT DIT Butterfly", chapter: "Unit 3", estimatedMinutes: 25, priority: "High", selected: true }
+        ],
+        examDate: "Tomorrow at 5:00 PM",
+        availableDurationMinutes: 120,
+        preferredSessionTime: "Tomorrow 10:00 AM",
+        learningObjective: "exam_crash_course",
+        teachingMethod: "group",
+        budgetPerStudent: 30,
+        preferredLanguage: "Hinglish",
+        additionalInstructions: "Focus heavily on 8-point butterfly numericals and circular convolution matrix.",
+        status: "matched",
+        potentialClassmatesCount: 94,
+        createdAt: "3 hours ago"
+      }
+    ],
+    classroomDoubts: {
+      sess_dsp_minor: [...SEED_CLASSROOM_DOUBTS]
+    },
+    classroomMessages: {
+      sess_dsp_minor: [...SEED_CLASSROOM_MESSAGES]
+    },
+    postClassSummaries: {
+      sess_dsp_minor: { ...SEED_POST_CLASS_SUMMARY }
     }
   };
 
@@ -333,4 +394,286 @@ export function updateCurrentUser(data: Partial<User>): User {
     db.users[idx] = { ...db.currentUser };
   }
   return db.currentUser;
+}
+
+// --- SESSIONS & TEACHING MODULE DATA ACCESS ---
+
+export function getTeachers(filter?: {
+  subject?: string;
+  query?: string;
+}): TeacherProfile[] {
+  let list = [...db.teachers];
+  if (filter?.subject && filter.subject !== "All") {
+    list = list.filter(t => t.subjects.includes(filter.subject as any));
+  }
+  if (filter?.query && filter.query.trim() !== "") {
+    const q = filter.query.toLowerCase();
+    list = list.filter(t => 
+      t.name.toLowerCase().includes(q) ||
+      t.headline.toLowerCase().includes(q) ||
+      t.institution.toLowerCase().includes(q) ||
+      t.specializedTopics.some(top => top.toLowerCase().includes(q))
+    );
+  }
+  return list;
+}
+
+export function getTeacherById(id: string): TeacherProfile | undefined {
+  return db.teachers.find(t => t.id === id);
+}
+
+export function getSessions(filter?: {
+  subject?: string;
+  type?: string;
+  status?: string;
+}): Session[] {
+  let list = [...db.sessions];
+  if (filter?.subject && filter.subject !== "All") {
+    list = list.filter(s => s.subject === filter.subject);
+  }
+  if (filter?.type && filter.type !== "All") {
+    list = list.filter(s => s.sessionType === filter.type);
+  }
+  if (filter?.status && filter.status !== "All") {
+    list = list.filter(s => s.status === filter.status);
+  }
+  return list;
+}
+
+export function getSessionById(id: string): Session | undefined {
+  return db.sessions.find(s => s.id === id);
+}
+
+export function createSession(data: Partial<Session>): Session {
+  const newSession: Session = {
+    id: `sess_${Date.now()}`,
+    title: data.title || "Customized Group Revision Class",
+    subject: data.subject || "Computer Science",
+    courseOrExam: data.courseOrExam || "Minor Examination",
+    topics: data.topics || ["Topic 1", "Topic 2"],
+    description: data.description || "Customized class covering student-requested topics.",
+    sessionType: data.sessionType || "group",
+    teacherId: data.teacherId,
+    teacher: data.teacher || {
+      id: "tch_kulkarni",
+      name: "Prof. Rajesh Kulkarni",
+      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
+      headline: "Former IIT Kharagpur Visiting Faculty & DSP Specialist",
+      rating: 4.96,
+      institution: "IIT Kharagpur"
+    },
+    scheduledStartTime: data.scheduledStartTime || "Tomorrow at 10:00 AM",
+    durationMinutes: data.durationMinutes || 90,
+    status: data.status || "confirmed",
+    maxStudents: data.maxStudents || 180,
+    currentStudentsCount: data.currentStudentsCount || 1,
+    minStudentsRequired: data.minStudentsRequired || 10,
+    pricePerStudent: data.pricePerStudent || 25,
+    totalTeacherPayout: data.totalTeacherPayout || 1800,
+    language: data.language || "Hinglish",
+    targetCollegeOrBatch: data.targetCollegeOrBatch,
+    matchingScore: 95,
+    createdAt: "Just now",
+    participants: [
+      {
+        id: `p_${Date.now()}`,
+        studentId: db.currentUser.id,
+        name: db.currentUser.name,
+        username: db.currentUser.username,
+        avatar: db.currentUser.avatar,
+        joinedAt: "Just now",
+        paymentStatus: "paid",
+        amountPaid: data.pricePerStudent || 25
+      }
+    ]
+  };
+
+  db.sessions.unshift(newSession);
+
+  // Initialize classroom queues
+  db.classroomDoubts[newSession.id] = [];
+  db.classroomMessages[newSession.id] = [
+    {
+      id: `msg_welcome_${Date.now()}`,
+      senderId: "system",
+      senderName: "Classroom System",
+      senderRole: "ai_assistant",
+      senderAvatar: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=300&q=80",
+      text: `Live classroom created for "${newSession.title}". The teacher and whiteboard will be ready at ${newSession.scheduledStartTime}.`,
+      timestamp: "Just now",
+      isPinned: true
+    }
+  ];
+
+  return newSession;
+}
+
+export function joinSession(sessionId: string, studentUser: User): { success: boolean; session?: Session; error?: string } {
+  const session = db.sessions.find(s => s.id === sessionId);
+  if (!session) {
+    return { success: false, error: "Session not found" };
+  }
+
+  const existing = session.participants.find(p => p.studentId === studentUser.id);
+  if (existing) {
+    return { success: true, session };
+  }
+
+  if (session.currentStudentsCount >= session.maxStudents) {
+    return { success: false, error: "Session is at maximum capacity (180 students)." };
+  }
+
+  session.currentStudentsCount += 1;
+  // Recalculate price per student if pooled group
+  if (session.sessionType === "group" && session.totalTeacherPayout > 0) {
+    const pooled = Math.max(15, Math.ceil(session.totalTeacherPayout / session.currentStudentsCount));
+    session.pricePerStudent = pooled;
+  }
+
+  session.participants.push({
+    id: `p_${Date.now()}`,
+    studentId: studentUser.id,
+    name: studentUser.name,
+    username: studentUser.username,
+    avatar: studentUser.avatar,
+    joinedAt: "Just now",
+    paymentStatus: "paid",
+    amountPaid: session.pricePerStudent
+  });
+
+  // Post notification
+  db.notifications.unshift({
+    id: `notif_${Date.now()}`,
+    userId: studentUser.id,
+    title: `Confirmed: ${session.title}`,
+    message: `You joined "${session.title}" with ${session.teacher?.name}. Scheduled: ${session.scheduledStartTime}.`,
+    type: "contest_live",
+    link: `/sessions/${session.id}/live`,
+    isRead: false,
+    createdAt: "Just now"
+  });
+
+  return { success: true, session };
+}
+
+export function getLearningRequests(): LearningRequest[] {
+  return db.learningRequests;
+}
+
+export function createLearningRequest(req: Partial<LearningRequest>): LearningRequest {
+  const newReq: LearningRequest = {
+    id: `req_${Date.now()}`,
+    studentId: db.currentUser.id,
+    studentName: db.currentUser.name,
+    studentAvatar: db.currentUser.avatar,
+    institution: db.currentUser.institution,
+    subject: req.subject || "Computer Science",
+    courseOrExam: req.courseOrExam || "Minor Examination",
+    topics: req.topics || [],
+    examDate: req.examDate || "Tomorrow",
+    availableDurationMinutes: req.availableDurationMinutes || 90,
+    preferredSessionTime: req.preferredSessionTime || "Tomorrow Morning",
+    learningObjective: req.learningObjective || "exam_crash_course",
+    teachingMethod: req.teachingMethod || "group",
+    budgetPerStudent: req.budgetPerStudent || 50,
+    preferredLanguage: req.preferredLanguage || "Hinglish",
+    additionalInstructions: req.additionalInstructions,
+    status: "open",
+    potentialClassmatesCount: Math.floor(40 + Math.random() * 80),
+    createdAt: "Just now"
+  };
+
+  db.learningRequests.unshift(newReq);
+  return newReq;
+}
+
+export function getClassroomDoubts(sessionId: string): ClassroomDoubt[] {
+  return db.classroomDoubts[sessionId] || [];
+}
+
+export function submitClassroomDoubt(sessionId: string, doubt: Partial<ClassroomDoubt>): ClassroomDoubt {
+  if (!db.classroomDoubts[sessionId]) {
+    db.classroomDoubts[sessionId] = [];
+  }
+
+  const newDoubt: ClassroomDoubt = {
+    id: `dbt_${Date.now()}`,
+    studentId: db.currentUser.id,
+    studentName: db.currentUser.name,
+    studentAvatar: db.currentUser.avatar,
+    questionText: doubt.questionText || "",
+    latexFormula: doubt.latexFormula,
+    topicTag: doubt.topicTag || "General",
+    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    status: "queue",
+    upvotes: 1,
+    isGroupedRepeated: false
+  };
+
+  db.classroomDoubts[sessionId].unshift(newDoubt);
+  return newDoubt;
+}
+
+export function resolveClassroomDoubt(sessionId: string, doubtId: string, answer: string): void {
+  const list = db.classroomDoubts[sessionId] || [];
+  const d = list.find(item => item.id === doubtId);
+  if (d) {
+    d.status = "resolved";
+    d.teacherAnswer = answer;
+  }
+}
+
+export function getClassroomMessages(sessionId: string): ClassroomMessage[] {
+  return db.classroomMessages[sessionId] || [];
+}
+
+export function sendClassroomMessage(sessionId: string, msg: Partial<ClassroomMessage>): ClassroomMessage {
+  if (!db.classroomMessages[sessionId]) {
+    db.classroomMessages[sessionId] = [];
+  }
+
+  const newMsg: ClassroomMessage = {
+    id: `msg_${Date.now()}`,
+    senderId: msg.senderId || db.currentUser.id,
+    senderName: msg.senderName || db.currentUser.name,
+    senderRole: msg.senderRole || "student",
+    senderAvatar: msg.senderAvatar || db.currentUser.avatar,
+    text: msg.text || "",
+    latex: msg.latex,
+    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    isPinned: msg.isPinned || false
+  };
+
+  db.classroomMessages[sessionId].push(newMsg);
+  return newMsg;
+}
+
+export function getPostClassSummary(sessionId: string): PostClassSummary | undefined {
+  if (db.postClassSummaries[sessionId]) {
+    return db.postClassSummaries[sessionId];
+  }
+  // Return default structured summary for completed session
+  const session = db.sessions.find(s => s.id === sessionId);
+  if (!session) return undefined;
+
+  return {
+    sessionId: session.id,
+    sessionTitle: session.title,
+    subject: session.subject,
+    teacherName: session.teacher?.name || "Specialized Faculty",
+    durationMinutes: session.durationMinutes,
+    attendedStudentsCount: session.currentStudentsCount,
+    topicsCovered: session.topics,
+    importantFormulas: [
+      { formula: "X[k] = \\sum_{n=0}^{N-1} x[n] W_N^{kn}", explanation: "Synthesis and analysis formula" }
+    ],
+    keyDerivations: [
+      { title: "Circular Convolution Zero-Padding Invariance", steps: ["L + M - 1 <= N"] }
+    ],
+    aiLectureNotes: `### Core Takeaways\nAll requested topics covered for examination readiness.`,
+    resolvedDoubtsCount: 12,
+    unresolvedDoubtsCount: 0,
+    practiceQuestions: [],
+    generatedAt: "Completed"
+  };
 }

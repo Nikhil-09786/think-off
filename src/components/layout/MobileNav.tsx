@@ -3,15 +3,15 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Flame, Compass, Bot, Award, User } from "lucide-react";
+import { Flame, Compass, Bot, Award, User, Video } from "lucide-react";
 
 export default function MobileNav() {
   const pathname = usePathname();
 
   const items = [
     { label: "Feed", href: "/", icon: Flame },
+    { label: "Sessions", href: "/sessions", icon: Video, highlight: true },
     { label: "Explore", href: "/explore", icon: Compass },
-    { label: "AI Teacher", href: "/ai-teacher", icon: Bot, highlight: true },
     { label: "Contests", href: "/contests", icon: Award },
     { label: "Profile", href: "/profile", icon: User },
   ];
